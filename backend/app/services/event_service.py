@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select, func
 
 from app.models.event import Event
-from app.schemas.event import EventCreate, EventSearchParams
+from app.schemas.event import EventCreate, EventSearchParams, EventUpdate
 
 class EventCodeAlreadyExistsError(Exception):
     """Raised when an event code is already used by another event."""
@@ -51,3 +51,33 @@ def search_upcoming_events(db: Session, filters: EventSearchParams) -> list[Even
         statement = statement.where(Event.ticket_price <= filters.max_price)
 
     return list(db.scalars(statement.order_by(Event.starts_at, Event.id)))
+
+class EventNotFoundError(Exception):
+    """Raised when an event id does not exist."""
+
+
+def update_event(db: Session, event_id: int, payload: EventUpdate) -> Event:
+    """Replace an event's editable details. Seats are deliberately not touched here."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(event_id)
+
+    for field, value in payload.model_dump(exclude={"event_code"}).items():
+        setattr(event, field, value)
+    event.event_code = payload.event_code.upper()
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise EventCodeAlreadyExistsError(payload.event_code)
+    db.refresh(event)
+    return event
+
+
+def delete_event(db: Session, event_id: int) -> None:
+    event = db.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(event_id)
+    db.delete(event)
+    db.commit()

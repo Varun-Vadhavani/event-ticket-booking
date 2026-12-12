@@ -15,15 +15,6 @@ from pydantic import (
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
-class EventCreate(BaseModel):
-    event_code: Code
-    name: Name
-    venue: Name
-    category: Code
-    starts_at: AwareDatetime  # must include a timezone offset
-    ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
-    seats_available: StrictInt = Field(ge=0)
-
 class EventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -59,3 +50,23 @@ class EventSearchParams(BaseModel):
         ):
             raise ValueError("min_price must not be greater than max_price")
         return self
+
+class EventDetails(BaseModel):
+    """The details an admin can set on an event. Seats are handled separately."""
+
+    event_code: Code
+    name: Name
+    venue: Name
+    category: Code
+    starts_at: AwareDatetime  # must include a timezone offset
+    ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+
+
+class EventCreate(EventDetails):
+    """A new event also starts with a number of seats."""
+
+    seats_available: StrictInt = Field(ge=0)
+
+
+class EventUpdate(EventDetails):
+    """Payload for PUT: replaces the editable details. Seats change only through add-seats."""
