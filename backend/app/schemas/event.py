@@ -68,7 +68,7 @@ class EventDetails(BaseModel):
 class EventCreate(EventDetails):
     """A new event also starts with a number of seats."""
 
-    seats_available: StrictInt = Field(ge=0)
+    seats_available: StrictInt = Field(ge=0, le=MAX_SEATS)
 
 
 class EventUpdate(EventDetails):
