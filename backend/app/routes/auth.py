@@ -11,6 +11,8 @@ from app.services.user_service import (
     authenticate_user,
     register_user,
 )
+from app.dependencies import get_current_user
+from app.models.user import User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -30,3 +32,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     except InvalidCredentialsError:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     return TokenResponse(access_token=create_access_token(user.id))
+
+@router.get("/me", response_model=UserRead)
+def read_current_user(current_user: User = Depends(get_current_user)):
+    return current_user

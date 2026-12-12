@@ -24,3 +24,14 @@ def create_access_token(user_id: int) -> str:
     )
     claims = {"sub": str(user_id), "exp": expires_at}
     return jwt.encode(claims, settings.secret_key, algorithm=settings.jwt_algorithm)
+
+class TokenError(Exception):
+    """Raised when a token is malformed, expired, forged or has no usable subject."""
+
+def decode_access_token(token: str) -> int:
+    """Verify the signature and expiry, and return the user id stored in the token."""
+    try:
+        claims = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
+        return int(claims["sub"])
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        raise TokenError()
