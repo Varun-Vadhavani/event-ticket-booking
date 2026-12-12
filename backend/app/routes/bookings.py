@@ -10,6 +10,9 @@ from app.services.booking_service import (
     NotEnoughSeatsError,
     book_tickets,
     list_user_bookings,
+    cancel_booking,
+    BookingNotFoundError,
+    BookingAlreadyCancelledError,
 )
 from app.services.event_service import EventNotFoundError
 
@@ -38,3 +41,18 @@ def read_my_bookings(
     current_user: User = Depends(get_current_user),
 ):
     return list_user_bookings(db, current_user.id)
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingDetail)
+def cancel_user_booking(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        return cancel_booking(db, current_user.id, booking_id)
+    except BookingNotFoundError:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    except BookingAlreadyCancelledError:
+        raise HTTPException(status_code=409, detail="Booking is already cancelled")
+    except EventAlreadyStartedError:
+        raise HTTPException(status_code=409, detail="Event has already started")

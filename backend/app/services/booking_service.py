@@ -15,6 +15,13 @@ class EventAlreadyStartedError(Exception):
 class NotEnoughSeatsError(Exception):
     """Raised when fewer seats are available than the number of tickets requested."""
 
+class BookingNotFoundError(Exception):
+    """Raised when a booking doesn't exist or belongs to someone else (callers can't tell which)."""
+
+
+class BookingAlreadyCancelledError(Exception):
+    """Raised when a booking is cancelled a second time."""
+
 
 def book_tickets(db: Session, user_id: int, event_id: int, tickets: int) -> Booking:
     """Book tickets, taking the seats and recording the booking in ONE transaction.
@@ -72,3 +79,52 @@ def list_user_bookings(db: Session, user_id: int) -> list[Booking]:
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
     )
     return list(db.scalars(statement))
+
+def cancel_booking(db: Session, user_id: int, booking_id: int) -> Booking:
+    """Cancel the user's own booking and return its seats, in ONE transaction."""
+    now = datetime.now(timezone.utc)
+
+    # Filtering by user_id means other people's bookings look like they don't exist.
+    booking = db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id, Booking.user_id == user_id)
+        .options(joinedload(Booking.event))
+    )
+    if booking is None:
+        raise BookingNotFoundError(booking_id)
+    if booking.status == "cancelled":
+        raise BookingAlreadyCancelledError(booking_id)
+    if booking.event.starts_at <= now:
+        raise EventAlreadyStartedError(booking.event_id)
+
+    # Claim the cancellation: only one request can flip 'confirmed' to 'cancelled'. A request
+    # that loses the race matches no row here, so it can't return the seats a second time.
+    tickets = db.execute(
+        update(Booking)
+        .where(Booking.id == booking_id, Booking.status == "confirmed")
+        .values(status="cancelled")
+        .returning(Booking.tickets)
+        .execution_options(synchronize_session=False)
+    ).scalar_one_or_none()
+    if tickets is None:
+        db.rollback()
+        raise BookingAlreadyCancelledError(booking_id)
+
+    db.execute(
+        update(Event)
+        .where(Event.id == booking.event_id)
+        .values(seats_available=Event.seats_available + tickets)
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()  # status change and returned seats become permanent together
+    return _load_booking_with_event(db, booking_id)
+
+
+def _load_booking_with_event(db: Session, booking_id: int) -> Booking:
+    """Re-read a booking and its event from the database, so the response shows fresh values."""
+    return db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .options(joinedload(Booking.event))
+        .execution_options(populate_existing=True)
+    )
