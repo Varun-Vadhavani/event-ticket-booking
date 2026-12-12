@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import require_admin, get_current_user
 from app.models.user import User
 from app.schemas.event import EventCreate, EventRead
-from app.services.event_service import EventCodeAlreadyExistsError, create_event
+from app.services.event_service import EventCodeAlreadyExistsError, create_event, list_upcoming_events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -19,3 +19,10 @@ def add_event(
         return create_event(db, payload)
     except EventCodeAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Event code already exists")
+
+@router.get("", response_model=list[EventRead])
+def list_events(
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+):
+    return list_upcoming_events(db)

@@ -1,5 +1,8 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from datetime import datetime, timezone
+
+from sqlalchemy import select
 
 from app.models.event import Event
 from app.schemas.event import EventCreate
@@ -21,3 +24,9 @@ def create_event(db: Session, payload: EventCreate) -> Event:
         raise EventCodeAlreadyExistsError(payload.event_code)
     db.refresh(event)
     return event
+
+def list_upcoming_events(db: Session) -> list[Event]:
+    """Events that have not started yet, soonest first (id breaks ties so the order is stable)."""
+    now = datetime.now(timezone.utc)
+    statement = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.id)
+    return list(db.scalars(statement))
