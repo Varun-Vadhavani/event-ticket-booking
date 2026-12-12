@@ -37,3 +37,14 @@ def test_anonymous_cannot_delete_event(client, admin_headers):
     response = client.delete(f"/api/events/{event['id']}")
 
     assert response.status_code == 401
+
+def test_cannot_delete_event_that_has_bookings(client, admin_headers, user_headers):
+    event = add_event(client, admin_headers)
+    client.post(f"/api/events/{event['id']}/book", json={"tickets": 1}, headers=user_headers)
+
+    response = client.delete(f"/api/events/{event['id']}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Event has bookings and cannot be deleted"
+    remaining = client.get("/api/events", headers=admin_headers).json()
+    assert [listed["id"] for listed in remaining] == [event["id"]]
