@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking
 from app.models.event import Event
@@ -62,3 +62,13 @@ def _explain_refusal(db: Session, event_id: int, now: datetime) -> None:
     if event.starts_at <= now:
         raise EventAlreadyStartedError(event_id)
     raise NotEnoughSeatsError(event_id)
+
+def list_user_bookings(db: Session, user_id: int) -> list[Booking]:
+    """Every booking the user made, newest first, with each booking's event loaded in one query."""
+    statement = (
+        select(Booking)
+        .where(Booking.user_id == user_id)
+        .options(joinedload(Booking.event))
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+    )
+    return list(db.scalars(statement))
