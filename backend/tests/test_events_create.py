@@ -1,7 +1,9 @@
-from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from tests.factories import valid_event
 
 def valid_event(**overrides):
     event = {
