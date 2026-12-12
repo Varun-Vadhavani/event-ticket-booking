@@ -57,3 +57,8 @@ def admin_headers(make_user):
 def user_headers(make_user):
     user_id = make_user("user@example.com")
     return {"Authorization": f"Bearer {create_access_token(user_id)}"}
+
+@pytest.fixture
+def session_factory():
+    """Opens sessions on the test database, for tests that need to talk to it directly."""
+    return TestingSession
