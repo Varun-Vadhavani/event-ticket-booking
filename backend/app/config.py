@@ -5,6 +5,9 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://booking:booking@localhost:5433/booking_dev"
     test_database_url: str = "postgresql+psycopg://booking:booking@localhost:5433/booking_test"
+    secret_key: str = "dev-only-change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
 
     model_config = SettingsConfigDict(env_file=".env")
 

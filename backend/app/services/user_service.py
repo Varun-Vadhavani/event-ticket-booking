@@ -1,9 +1,10 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.models.user import User
 from app.schemas.user import UserCreate
-from app.security import hash_password
+from app.security import hash_password, verify_password
 
 class EmailAlreadyRegisteredError(Exception):
     """Raised when someone registers with an email that already exists."""
@@ -26,4 +27,13 @@ def register_user(db: Session, payload: UserCreate) -> User:
         db.rollback()
         raise EmailAlreadyRegisteredError(payload.email)
     db.refresh(user)
+    return user
+
+class InvalidCredentialsError(Exception):
+    """Raised for an unknown email or a wrong password. Callers can't tell which."""
+
+def authenticate_user(db: Session, email: str, password: str) -> User:
+    user = db.scalar(select(User).where(User.email == email.lower()))
+    if user is None or not verify_password(password, user.password_hash):
+        raise InvalidCredentialsError()
     return user
