@@ -66,6 +66,7 @@ def test_event_code_uniqueness_ignores_case(client, admin_headers):
         {"seats_available": -1},
         {"starts_at": "2030-01-01T18:00:00"},  # no timezone, so the moment is ambiguous
         {"name": ""},
+        {"seats_available": 10_000_000_000},
     ],
 )
 def test_invalid_event_is_rejected(client, admin_headers, bad_fields):
