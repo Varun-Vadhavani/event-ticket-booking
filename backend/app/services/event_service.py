@@ -26,10 +26,8 @@ def create_event(db: Session, payload: EventCreate) -> Event:
     return event
 
 def list_upcoming_events(db: Session) -> list[Event]:
-    """Events that have not started yet, soonest first (id breaks ties so the order is stable)."""
-    now = datetime.now(timezone.utc)
-    statement = select(Event).where(Event.starts_at > now).order_by(Event.starts_at, Event.id)
-    return list(db.scalars(statement))
+    """All upcoming events: a search with no filters."""
+    return search_upcoming_events(db, EventSearchParams())
 
 def search_upcoming_events(db: Session, filters: EventSearchParams) -> list[Event]:
     """Upcoming events matching every filter given, soonest first."""
