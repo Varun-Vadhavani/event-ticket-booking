@@ -2,7 +2,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventSearchParams, EventUpdate
@@ -88,3 +88,24 @@ def delete_event(db: Session, event_id: int) -> None:
         # The bookings foreign key refused the delete. The database is the source of truth.
         db.rollback()
         raise EventHasBookingsError(event_id)
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    """Add seats to an event with one atomic UPDATE.
+
+    The database does 'seats_available + n' itself, so this can't lose seats to a booking
+    or another admin acting at the same moment, which read-then-write in Python could.
+    """
+    updated_id = db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + seats)
+        .returning(Event.id)
+        .execution_options(synchronize_session=False)
+    ).scalar_one_or_none()
+    if updated_id is None:
+        raise EventNotFoundError(event_id)
+    db.commit()
+    # Re-read, because the UPDATE changed the row behind the ORM's back.
+    return db.scalar(
+        select(Event).where(Event.id == event_id).execution_options(populate_existing=True)
+    )

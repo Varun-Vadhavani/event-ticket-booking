@@ -12,6 +12,9 @@ from pydantic import (
     model_validator,
 )
 
+# PostgreSQL INTEGER overflows near 2.1 billion. This cap keeps us far away from that.
+MAX_SEATS = 1_000_000
+
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
@@ -70,3 +73,8 @@ class EventCreate(EventDetails):
 
 class EventUpdate(EventDetails):
     """Payload for PUT: replaces the editable details. Seats change only through add-seats."""
+
+class SeatsAdd(BaseModel):
+    """Payload for add-seats: how many seats to add to an event."""
+
+    seats: StrictInt = Field(ge=1, le=MAX_SEATS)
