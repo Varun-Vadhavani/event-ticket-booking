@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
+from app.schemas.booking import BookingCreate, BookingRead
+from app.services.booking_service import (
+    EventAlreadyStartedError,
+    NotEnoughSeatsError,
+    book_tickets,
+)
+from app.services.event_service import EventNotFoundError
+
+router = APIRouter(prefix="/api", tags=["bookings"])
+
+
+@router.post("/events/{event_id}/book", response_model=BookingRead, status_code=201)
+def book_event(
+    event_id: int,
+    payload: BookingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        return book_tickets(db, current_user.id, event_id, payload.tickets)
+    except EventNotFoundError:
+        raise HTTPException(status_code=404, detail="Event not found")
+    except EventAlreadyStartedError:
+        raise HTTPException(status_code=409, detail="Event has already started")
+    except NotEnoughSeatsError:
+        raise HTTPException(status_code=409, detail="Not enough seats available")

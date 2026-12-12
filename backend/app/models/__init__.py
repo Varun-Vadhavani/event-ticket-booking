@@ -2,5 +2,6 @@
 
 from app.models.event import Event
 from app.models.user import User
+from app.models.booking import Booking
 
-__all__ = ["Event", "User"]
+__all__ = ["Event", "User", "Booking"]
