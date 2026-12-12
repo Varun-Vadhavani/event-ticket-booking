@@ -6,7 +6,7 @@ from app.database import get_db
 from app.dependencies import require_admin, get_current_user
 from app.models.user import User
 from app.schemas.event import EventCreate, EventRead, EventSearchParams, EventUpdate
-from app.services.event_service import EventCodeAlreadyExistsError, create_event, list_upcoming_events, search_upcoming_events, EventNotFoundError, update_event, delete_event
+from app.services.event_service import EventCodeAlreadyExistsError, EventHasBookingsError, create_event, list_upcoming_events, search_upcoming_events, EventNotFoundError, update_event, delete_event
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -61,3 +61,5 @@ def remove_event(
         delete_event(db, event_id)
     except EventNotFoundError:
         raise HTTPException(status_code=404, detail="Event not found")
+    except EventHasBookingsError:
+        raise HTTPException(status_code=409, detail="Event has bookings and cannot be deleted")

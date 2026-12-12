@@ -74,10 +74,17 @@ def update_event(db: Session, event_id: int, payload: EventUpdate) -> Event:
     db.refresh(event)
     return event
 
+class EventHasBookingsError(Exception):
+    """Raised when an admin tries to delete an event that still has bookings."""
 
 def delete_event(db: Session, event_id: int) -> None:
     event = db.get(Event, event_id)
     if event is None:
         raise EventNotFoundError(event_id)
     db.delete(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The bookings foreign key refused the delete. The database is the source of truth.
+        db.rollback()
+        raise EventHasBookingsError(event_id)
