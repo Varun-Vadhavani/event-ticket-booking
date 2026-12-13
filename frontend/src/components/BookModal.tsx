@@ -103,7 +103,7 @@ function BookModalContent({ event, onClose, onBooked }: BookModalContentProps) {
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800">
             <span className="text-slate-600">
               ${Number(event.ticket_price).toFixed(2)} per ticket
             </span>
