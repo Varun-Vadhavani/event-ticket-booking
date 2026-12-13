@@ -10,7 +10,7 @@ class Base(DeclarativeBase):
 
 def create_db_engine(url: str) -> Engine:
     """Build a SQLAlchemy engine. The URL is a parameter so tests can use a separate database."""
-    return create_engine(url)
+    return create_engine(url, pool_pre_ping=True)
 
 
 engine = create_db_engine(settings.database_url)
