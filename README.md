@@ -2,6 +2,15 @@
 
 A full-stack event ticket booking application, built as a test-driven development (TDD) kata. Users register, search upcoming events, book tickets and cancel their bookings. Admins manage events and seat inventory.
 
+## Live demo
+
+- **App:** https://kata-eventpass-system.vercel.app
+- **API docs:** https://event-ticket-booking-i9l7.onrender.com/docs
+
+The backend runs on a free plan and sleeps when idle, so the first request may take about a minute. Register a new account to try the user features.
+
+Hosted on Vercel (frontend), Render (backend) and Neon (PostgreSQL).
+
 ## Features
 
 **Users**
