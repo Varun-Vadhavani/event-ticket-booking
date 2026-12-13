@@ -111,7 +111,7 @@ describe('MyBookingsPage', () => {
       expect(cancelSpy).toHaveBeenCalledWith(10);
     });
     expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/cancelled/i)).toBeInTheDocument();
+    expect(screen.getByText(/^cancelled$/i)).toBeInTheDocument();
   });
 
   it('displays an error alert if cancellation fails', async () => {
